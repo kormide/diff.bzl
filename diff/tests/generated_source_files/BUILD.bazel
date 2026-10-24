@@ -1,0 +1,21 @@
+load("//diff:generated_source_files.bzl", "generated_source_files")
+
+genrule(
+    name = "foobar_gen",
+    outs = ["foobar_gen.txt"],
+    cmd = "echo \"foobar\" > $@",
+)
+
+generated_source_files(
+    name = "foobar",
+    files = {
+        "foobar.txt": ":foobar_gen",
+    },
+)
+
+# sync_source_files(
+#     name = "sync_sources",
+#     srcs = [
+#         ":foobar",
+#     ]
+# )
