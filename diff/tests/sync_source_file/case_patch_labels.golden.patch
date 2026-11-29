@@ -1,0 +1,5 @@
+--- diff/tests/sync_source_file/case_patch_labels.txt
++++ diff/tests/sync_source_file/case_patch_labels.txt
+@@ -1 +1 @@
+-moocow
++foobar

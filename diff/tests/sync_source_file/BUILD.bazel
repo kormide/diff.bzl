@@ -163,10 +163,34 @@ sync_source_file(
     validate = False,
 )
 
+# Both sides of the patch name the source file, so that `git apply -p0` can apply it.
+sync_source_file(
+    name = "case_patch_labels",
+    out = "case_patch_labels.txt",
+    origin = partial.make(
+        write_file,
+        content = [
+            "foobar",
+            "",
+        ],
+    ),
+    validate = False,
+)
+
+diff(
+    name = "case_patch_labels_assert_patch",
+    srcs = [
+        "case_patch_labels.golden.patch",
+        ":case_patch_labels_patch",
+    ],
+    validate = True,
+)
+
 build_test(
     name = "build_test",
     targets = [
         ":case_no_validate_patch",
+        ":case_patch_labels_assert_patch",
         ":case_sync_file_custom_preview_target_assert_preview",
     ],
 )
