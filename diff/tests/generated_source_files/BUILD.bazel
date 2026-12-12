@@ -1,4 +1,4 @@
-load("//diff:generated_source_files.bzl", "generated_source_files")
+load("//diff:generated_source_files.bzl", "generated_source_files", "sync_source_files")
 
 genrule(
     name = "foobar_gen",
@@ -6,16 +6,23 @@ genrule(
     cmd = "echo \"foobar\" > $@",
 )
 
+genrule(
+    name = "moocow_gen",
+    outs = ["moocow_gen.txt"],
+    cmd = "echo \"moocow\" > $@",
+)
+
 generated_source_files(
     name = "foobar",
     files = {
         "foobar.txt": ":foobar_gen",
+        "moocow.txt": ":moocow_gen",
     },
 )
 
-# sync_source_files(
-#     name = "sync_sources",
-#     srcs = [
-#         ":foobar",
-#     ]
-# )
+sync_source_files(
+    name = "sync_sources",
+    srcs = [
+        ":foobar_gen",
+    ],
+)

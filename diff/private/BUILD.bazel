@@ -5,6 +5,7 @@ exports_files(
         "patch_source_file.sh.tpl",
         "sdiff_binary.sh.tpl",
         "write_source_file.sh.tpl",
+        "validate_source_files.tpl.sh",
     ],
     visibility = ["//visibility:public"],
 )
