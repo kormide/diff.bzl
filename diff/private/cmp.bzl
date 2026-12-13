@@ -12,8 +12,8 @@ def _validate(ctx, error_message):
         # assert that the cmp output is empty
         command = """
         touch {}
-        if [ "$(head -c 1 {})" != "" ]; then
-            >&2 echo "{}"
+        if [ -s {} ]; then
+            echo "{}" >&2
             exit 1
         fi
         """.format(cmp_valid_file.path, ctx.outputs.out.path, error_message),
@@ -27,16 +27,21 @@ def _cmp_rule_impl(ctx):
         fail("error: srcs attr of cmp rule must contain exactly two targets")
 
     command = """\
-{} {} {} {} > {}
-if [[ $? == '2' ]]; then
-    exit 2
+CMP=$({cmp} {args} {file1} {file2})
+CODE=$?
+if (( $CODE == 0 )); then
+    touch {out}
+elif (( $CODE == 1 )); then
+    echo "$CMP" > {out}
+else
+    exit $CODE
 fi
 """.format(
-        CMP_BIN.path,
-        " ".join(ctx.attr.args),
-        ctx.files.srcs[0].path,
-        ctx.files.srcs[1].path,
-        ctx.outputs.out.path,
+        cmp = CMP_BIN.path,
+        args = " ".join(ctx.attr.args),
+        file1 = ctx.files.srcs[0].path,
+        file2 = ctx.files.srcs[1].path,
+        out = ctx.outputs.out.path,
     )
 
     outputs = [ctx.outputs.out]
