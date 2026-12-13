@@ -22,8 +22,8 @@ def _validate(ctx, error_message):
         # assert that the diff output is empty
         command = """
         touch {}
-        if [ "$(head -c 1 {})" != "" ]; then
-            >&2 echo "{}"
+        if [ -s {} ]; then
+            echo "{}" >&2
             exit 1
         fi
         """.format(diff_valid_file.path, ctx.outputs.patch.path, error_message),
@@ -85,43 +85,56 @@ def _build_command(bin_dir, diff_bin, patch, type):
     if type == "unified":
         match_timestamp_and_offset = "[0-9]{4}-[0-9]{2}-[0-9]{2}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+\\s+[-+][0-9]{4}"
         command = """
-DIFF=$({} $@)
-if [[ $? == '2' ]]; then
-    exit 2
+PATCH=$({diff} $@)
+CODE=$?
+if (( $CODE == 0 )); then
+    touch {patch}
+elif (( $CODE == 1 )); then
+    echo "$PATCH" | sed -r 's#^((---|\\+\\+\\+)\\s+)({bin_dir}/)?(\\S+)\\s+{mto}#\\1\\4 {epoch}#' > {patch}
+else
+    exit $CODE
 fi
-echo "$DIFF" | sed -r 's#^((---|\\+\\+\\+)\\s+)({}/)?(\\S+)\\s+{}#\\1\\4 {}#' > {}
 """.format(
-            diff_bin,
-            bin_dir,
-            match_timestamp_and_offset,
-            epoch_timestamp,
-            patch.path,
+            diff = diff_bin,
+            bin_dir = bin_dir,
+            mto = match_timestamp_and_offset,
+            epoch = epoch_timestamp,
+            patch = patch.path,
         )
     elif type == "context":
         # assumes LC_TIME=C
         match_timestamp = "\\S+\\s+\\S+\\s+[0-9]{1,2}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}\\s+[0-9]{4}"
         command = """
-DIFF=$({} $@)
-if [[ $? == '2' ]]; then
-    exit 2
+PATCH=$({diff} $@)
+CODE=$?
+if (( $CODE == 0 )); then
+    touch {patch}
+elif (( $CODE == 1 )); then
+    echo "$PATCH" | sed -r 's#^((---|\\*\\*\\*)\\s+)({bin_dir}/)?(\\S+)\\s+{mt}#\\1\\4 {epoch}#' > {patch}
+else
+    exit $CODE
 fi
-echo "$DIFF" | sed -r 's#^((---|\\*\\*\\*)\\s+)({}/)?(\\S+)\\s+{}#\\1\\4 {}#' > {}
 """.format(
-            diff_bin,
-            bin_dir,
-            match_timestamp,
-            epoch_timestamp,
-            patch.path,
+            diff = diff_bin,
+            bin_dir = bin_dir,
+            mt = match_timestamp,
+            epoch = epoch_timestamp,
+            patch = patch.path,
         )
     else:
         command = """
-{} $@ > {}
-if [[ $? == '2' ]]; then
-    exit 2
+PATCH=$({diff} $@)
+CODE=$?
+if (( $CODE == 0 )); then
+    touch {patch}
+elif (( $CODE == 1 )); then
+    echo "$PATCH" > {patch}
+else
+    exit $CODE
 fi
 """.format(
-            diff_bin,
-            patch.path,
+            diff = diff_bin,
+            patch = patch.path,
         )
     return command
 
