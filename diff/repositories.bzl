@@ -42,6 +42,13 @@ diffutils_toolchain(
 
     rctx.file("BUILD.bazel", build_content)
 
+    # Bazel <8.3.0 lacks rctx.repo_metadata
+    if not hasattr(rctx, "repo_metadata"):
+        return None
+
+    # Every download is pinned by sha256 from TOOL_VERSIONS.
+    return rctx.repo_metadata(reproducible = True)
+
 diffutils_repository = repository_rule(
     _diffutils_repo_impl,
     doc = "Fetch external tools needed for diffutils toolchain",
